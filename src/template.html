@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Playbook (offline)</title>
+<style>
+:root{
+  --bg:#14161a;--panel:#1c1f25;--panel2:#23272e;--line:#2f343c;--text:#e8e6e1;--muted:#9aa0a8;
+  --accent:#e2b45a;--good:#6cc08b;--bad:#e06c6c;--light:#e8dcc4;--dark:#a07c58;
+  --sel:rgba(226,180,90,.55);--last:rgba(226,180,90,.32);--hint:rgba(108,192,139,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:10px 18px;background:rgba(20,22,26,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px);flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.2px;font-size:17px}
+.brand span{color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer}
+nav button.on{color:var(--text);background:var(--panel2)}
+nav button:hover{color:var(--text)}
+main{max-width:1180px;margin:0 auto;padding:18px}
+.view{display:none}.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{margin:0 0 6px;font-size:18px}
+.panel h3{margin:14px 0 6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button.b{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+button.b:hover{border-color:var(--accent)}
+button.p{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+button.b:disabled{opacity:.45;cursor:default}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:pointer}
+.status{min-height:24px;font-weight:600}
+.status.good{color:var(--good)}.status.bad{color:var(--bad)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.coach{margin-top:10px;padding:10px 12px;border-radius:10px;background:#2a2320;border:1px solid #5a3c33;display:none}
+.coach.on{display:block}
+.opening{color:var(--accent);font-weight:600;min-height:22px}
+.moves{max-height:180px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:8px}
+.moves span{margin-right:6px}
+.moves .cur{background:var(--accent);color:#1a1408;border-radius:4px;padding:0 3px}
+.moves .mv{cursor:pointer}
+.moves .m-best{color:#7fd39b}.moves .m-good{color:#a9cfb5}.moves .m-inacc{color:#e8c56a}.moves .m-mist{color:#f0965a}.moves .m-blun{color:#ff6b6b;font-weight:700}
+.moves .cur.m-best,.moves .cur.m-good,.moves .cur.m-inacc,.moves .cur.m-mist,.moves .cur.m-blun{color:#1a1408}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:4px;color:#1a1408}
+.tag.best{background:#7fd39b}.tag.good{background:#a9cfb5}.tag.inacc{background:#e8c56a}.tag.mist{background:#f0965a}.tag.blun{background:#ff6b6b}
+.review{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--accent)}
+.arrows{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.navrow{justify-content:center}
+.navrow button.b{min-width:58px;font-size:17px}
+.lesson{background:#262219;border-left:3px solid var(--accent);border-radius:6px;padding:8px 10px;margin:8px 0}
+.comment b{color:var(--accent)}
+.comment .you{color:#9fd0ff}
+/* board */
+.board{position:relative;width:100%;max-width:560px;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0;min-height:0;overflow:hidden}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq.last::before,.sq.sel::before,.sq.hint::before,.sq.chk::before{content:"";position:absolute;inset:0}
+.sq.last::before{background:var(--last)}
+.sq.sel::before{background:var(--sel)}
+.sq.hint::before{background:var(--hint)}
+.sq.chk::before{background:radial-gradient(circle,rgba(224,60,60,.9) 0%,rgba(224,60,60,.35) 55%,transparent 75%)}
+.pc{position:relative;z-index:1;font-size:min(9.2vw,52px);line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols2",serif}
+.pc.w{color:#fbfaf6;text-shadow:0 0 1px #000,0 0 1px #000,1px 1px 0 #2a2a2a,-1px -1px 0 #2a2a2a,1px -1px 0 #2a2a2a,-1px 1px 0 #2a2a2a}
+.pc.b{color:#1a1a1a;text-shadow:0 0 1px #fff4,1px 1px 0 #ffffff30}
+.dot{position:absolute;z-index:2;width:28%;height:28%;border-radius:50%;background:rgba(20,30,20,.35)}
+.cap{position:absolute;z-index:2;inset:4%;border-radius:50%;border:5px solid rgba(20,30,20,.35)}
+.co{position:absolute;z-index:2;font-size:10px;font-weight:700;opacity:.75}
+.co.r{top:2px;left:3px}.co.f{bottom:1px;right:4px}
+.sq.l .co{color:var(--dark)}.sq.d .co{color:var(--light)}
+.mini{max-width:220px;box-shadow:none}
+.mini .pc{font-size:min(5vw,24px)}
+.mini .co{display:none}
+/* lists */
+.list{display:flex;flex-direction:column;gap:4px;max-height:430px;overflow:auto;margin-top:6px}
+.list button{text-align:left;background:var(--panel2);border:1px solid transparent;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer}
+.list button:hover{border-color:var(--line)}
+.list button.on{border-color:var(--accent)}
+.list .grp{margin:10px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.tick{color:var(--good);font-weight:700}
+.comment{min-height:64px;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.stat{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+/* playbook */
+.book{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start}
+@media (max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.toc{position:static!important}}
+.toc{position:sticky;top:70px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media (max-width:600px){.tbl{display:block;overflow-x:auto;max-width:100%}}
+@media (max-width:600px){header{gap:6px;padding:8px 10px}header>.muted{display:none}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;padding:6px 10px;flex:none}}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 6px;border-radius:6px;font-size:14px}
+.toc a:hover{color:var(--text);background:var(--panel2)}
+.doc h2{font-size:22px;margin:30px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+.doc h2:first-child{border-top:0;margin-top:0}
+.doc h3{font-size:16px;margin:18px 0 6px;color:var(--accent)}
+.doc p,.doc li{max-width:72ch}
+.doc li{margin:4px 0}
+.doc code{background:var(--panel2);padding:1px 5px;border-radius:4px}
+.callout{background:var(--panel);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:12px 0;max-width:76ch}
+.tbl{border-collapse:collapse;margin:8px 0;max-width:76ch;width:100%}
+.tbl td,.tbl th{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.tbl th{background:var(--panel2)}
+.mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.mate{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.mate b{display:block;margin:6px 0 2px}
+.plan li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.plan input{margin-top:5px}
+a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">&#9822; Chess <span>Playbook</span></div>
+  <nav id="nav">
+    <button data-v="learn" class="on">Learn</button>
+    <button data-v="games">Famous games</button>
+    <button data-v="play">Play the computer</button>
+    <button data-v="puzzles">Puzzles</button>
+    <button data-v="openings">Openings</button>
+    <button data-v="endgames">Endgames</button>
+  </nav>
+  <div class="muted small" style="margin-left:auto">Works fully offline</div>
+</header>
+<main>
+
+<!-- ================= LEARN ================= -->
+<section class="view on" id="v-learn">
+ <div class="book">
+  <div class="toc" id="toc"></div>
+  <div class="doc" id="doc">
+
+<h2 id="start">Start here: the plane plan</h2>
+<div class="stats" id="progress"></div>
+<div class="callout"><b>The one idea that matters most:</b> below about 1500 rating, games are decided by <b>blunders</b> (leaving pieces hanging, missing a simple tactic), not by openings or deep strategy. So the fastest way to improve is: (1) stop giving pieces away, (2) take the pieces your opponent gives away, (3) know the basic mates. This app is built around that.</div>
+<h3>A 3-hour flight session</h3>
+<ol class="plan" id="flightplan">
+  <li><label><input type="checkbox" data-k="f1"> <span><b>15 min:</b> read "The thinking checklist" and "Opening principles" below.</span></label></li>
+  <li><label><input type="checkbox" data-k="f2"> <span><b>30 min:</b> Puzzles, theme <i>Mate in 1</i>, then <i>Hanging piece</i>. Speed doesn't matter; being right does.</span></label></li>
+  <li><label><input type="checkbox" data-k="f3"> <span><b>20 min:</b> Openings tab: learn "Italian Game" (White) and "1...e5" + "Queen's Gambit Declined" (Black) with <i>Quiz me</i>. Then all the Traps.</span></label></li>
+  <li><label><input type="checkbox" data-k="f4"> <span><b>30 min:</b> Play the computer on level 2 or 3 with the <i>Coach</i> on. It warns you when a move drops material.</span></label></li>
+  <li><label><input type="checkbox" data-k="f5"> <span><b>20 min:</b> Endgames: mate with Queen + King, then Rook + King, until you can do both without thinking.</span></label></li>
+  <li><label><input type="checkbox" data-k="f6"> <span><b>30 min:</b> Puzzles: Fork, Pin, Skewer, Discovered attack (read each theme's note first).</span></label></li>
+  <li><label><input type="checkbox" data-k="f7"> <span><b>Rest of the flight:</b> play the computer one level higher. After each loss, find the move where it went wrong (use the move list).</span></label></li>
+</ol>
+
+<h2 id="checklist">The thinking checklist (every move)</h2>
+<p>Strong players do this automatically. You will do it on purpose until it becomes automatic. It is the single biggest rating jump available to a beginner.</p>
+<ol>
+  <li><b>What did their last move do?</b> What does that piece attack now? What did it stop defending? Is there a threat?</li>
+  <li><b>Checks, captures, threats</b> (for them, then for you). Look at every check and every capture on the board, even silly-looking ones. Most tactics start with a check or capture.</li>
+  <li><b>Is anything loose?</b> Undefended pieces ("loose pieces drop off") and pieces defended fewer times than they're attacked.</li>
+  <li><b>Pick a candidate move</b> that improves your position (develop, bring a worse piece into play, take space).</li>
+  <li><b>Blunder check before you let go:</b> "After this move, what are ALL their checks and captures?" If one of them wins material or mates, choose again.</li>
+</ol>
+<div class="callout">In fast games you can't do all five every move. Do at least #1 and #5. If you only remember one sentence: <b>before you move, ask "what can they take, and what can they check?"</b></div>
+
+<h2 id="values">Piece values and trades</h2>
+<table class="tbl">
+  <tr><th>Piece</th><th>Value</th><th>Notes</th></tr>
+  <tr><td>Pawn</td><td>1</td><td>Gets stronger as it advances. A pawn on the 7th is often worth a piece.</td></tr>
+  <tr><td>Knight</td><td>3</td><td>Loves closed positions and outposts (squares no enemy pawn can attack). "A knight on the rim is dim."</td></tr>
+  <tr><td>Bishop</td><td>3 (+)</td><td>Loves open positions. Two bishops together ("the bishop pair") are worth about half a pawn extra.</td></tr>
+  <tr><td>Rook</td><td>5</td><td>Wants open files and the 7th rank. Usually comes alive in the middlegame and endgame.</td></tr>
+  <tr><td>Queen</td><td>9</td><td>Strongest piece; don't bring it out early or it gets chased.</td></tr>
+  <tr><td>King</td><td>(priceless)</td><td>Hide it in the opening and middlegame; in the endgame it becomes a fighting piece worth about 4.</td></tr>
+</table>
+<ul>
+  <li><b>When you're ahead in material: trade pieces, not pawns.</b> The fewer pieces left, the bigger your extra material counts.</li>
+  <li><b>When you're behind:</b> avoid trades, keep pieces on, look for complications and attack.</li>
+  <li>The <b>"exchange"</b> means rook for a minor piece (bishop/knight): winning the exchange = +2.</li>
+  <li>Count attackers and defenders before capturing on a square: if you have more attackers than they have defenders, you usually win something. Capture with your <b>least valuable</b> piece first.</li>
+</ul>
+
+<h2 id="principles">Opening principles</h2>
+<p>You don't need to memorise openings to play them well. Follow these and you'll get a good position against anyone at beginner level:</p>
+<ol>
+  <li><b>Control the centre</b> (e4, d4, e5, d5) with pawns and pieces. Start with 1.e4 or 1.d4.</li>
+  <li><b>Develop knights and bishops</b> towards the centre, usually knights before bishops. Aim for all minor pieces out by move 8-10.</li>
+  <li><b>Castle early</b> (usually by move 10). It hides your king and connects your rooks.</li>
+  <li><b>Don't move the same piece twice</b> in the opening without a good reason (like a capture or a threat).</li>
+  <li><b>Don't bring the queen out early.</b> It gets chased and you lose time.</li>
+  <li><b>Don't grab pawns</b> if it costs development, especially with the queen.</li>
+  <li><b>Move only the pawns you need</b>: usually e- and d-pawns, sometimes c-pawn. Don't push the f-pawn and g-pawn early (they guard your king).</li>
+  <li><b>Connect your rooks</b> (nothing between them) and put them on open or half-open files.</li>
+  <li><b>Watch f7 (f2 for White).</b> It's the weakest square at the start; only the king defends it. Most early traps hit it.</li>
+  <li><b>Have a reason for every move.</b> "It develops, it controls the centre, it prepares castling, or it stops their threat."</li>
+</ol>
+<h3>Your beginner repertoire (all inside the Openings tab)</h3>
+<table class="tbl">
+  <tr><th>Situation</th><th>Play</th><th>Why</th></tr>
+  <tr><td>You're White</td><td>1.e4, then the <b>Italian Game</b> (Nf3, Bc4, c3, d3, O-O)</td><td>Natural moves, fast castling, open play that teaches tactics. Vs the Sicilian: 2.c3 (Alapin).</td></tr>
+  <tr><td>You'd rather play 1.d4</td><td><b>London System</b> (d4, Bf4, e3, Nf3, c3, Nbd2, Bd3)</td><td>Same set-up vs everything; very little to memorise.</td></tr>
+  <tr><td>Black vs 1.e4</td><td><b>1...e5</b> (or the Caro-Kann 1...c6 if you like solid)</td><td>Classical, principled, teaches you open games. Caro-Kann gives a safe, sound structure.</td></tr>
+  <tr><td>Black vs 1.d4</td><td><b>Queen's Gambit Declined</b> (d5, e6, Nf6, Be7, O-O)</td><td>Rock solid, easy plans.</td></tr>
+  <tr><td>Anything weird</td><td>Just follow the principles</td><td>At beginner level, sensible development beats memorised lines.</td></tr>
+</table>
+<div class="callout">Coaches agree: below about 1200, spend <b>at most 10-15%</b> of your study time on openings. Learn the first 6-10 moves of your lines, the ideas behind them, and the traps. Spend the rest on tactics, endgames and playing.</div>
+
+<h2 id="tactics">Tactics: the patterns that win games</h2>
+<p>"Chess is 99% tactics" (Teichmann). Every tactic below has its own puzzle theme. Click <i>Practice</i> to jump straight in.</p>
+<div id="tacticlist"></div>
+<h3>How to train tactics</h3>
+<ul>
+  <li><b>Accuracy first, speed later.</b> Solve each puzzle fully in your head before moving. A wrong guess teaches nothing.</li>
+  <li><b>Repetition beats volume.</b> Re-solving the same set of a few hundred puzzles until they're instant (the "Woodpecker method") builds pattern recognition faster than endless new ones.</li>
+  <li><b>Easy puzzles are not a waste.</b> At beginner level, most rating gain comes from spotting simple 1-2 move tactics instantly, in your games.</li>
+  <li>20-30 minutes a day of puzzles is one of the best-supported ways to improve.</li>
+</ul>
+
+<h2 id="mates">Checkmate patterns to recognise</h2>
+<p>Each board shows the final position (Black is mated). Knowing these by sight helps you find them in your games and see them coming against you.</p>
+<div class="mates" id="mategrid"></div>
+
+<h2 id="middlegame">Middlegame: what to do when there's no tactic</h2>
+<ul>
+  <li><b>Improve your worst piece.</b> Find the piece doing the least and give it a better square.</li>
+  <li><b>Rooks on open files</b> (no pawns) and, later, on the 7th rank.</li>
+  <li><b>Knights on outposts</b>: a square in the enemy half that no enemy pawn can attack, ideally defended by your pawn.</li>
+  <li><b>Attack where your pawns point.</b> Pawn chains tell you which side to play on. Attack a pawn chain at its base.</li>
+  <li><b>King safety:</b> if their king is stuck in the centre, open lines. If they've pushed pawns in front of their king, those are targets.</li>
+  <li><b>Make a simple plan</b>: pick a target (weak pawn, weak square, exposed king), bring more pieces to it than they can defend.</li>
+  <li><b>Pawn structure basics:</b> isolated pawns (no neighbours) and doubled pawns are weaknesses in the endgame; passed pawns (no enemy pawns in front or on next files) are strengths and must be pushed.</li>
+  <li><b>Prophylaxis:</b> before your plan, ask "what does my opponent want to do?" and stop it if it's dangerous.</li>
+</ul>
+
+<h2 id="endgames">Endgames: what to learn, in order</h2>
+<ol>
+  <li><b>Queen + King vs King</b> mate, then <b>Rook + King vs King</b> (Endgames tab). Without these, you can't convert won games.</li>
+  <li><b>King + Pawn vs King</b>: the <b>opposition</b> (kings facing with one square between; whoever does NOT have to move "has the opposition") and <b>key squares</b> (get your king two squares in front of the pawn = win).</li>
+  <li><b>The rule of the square</b>: can the king catch a passed pawn? Draw a square from the pawn to the promotion rank; if the king can step inside it, it catches the pawn.</li>
+  <li><b>Activate your king.</b> In the endgame the king is a strong piece; march it to the centre.</li>
+  <li><b>Rooks belong behind passed pawns</b> (yours or theirs). (Tarrasch's rule)</li>
+  <li><b>Lucena and Philidor positions</b> (rook endgames: how to win and how to draw). Next step after 1200.</li>
+  <li><b>Watch out for stalemate</b> when you're winning: if the enemy king has no legal move and isn't in check, it's a draw.</li>
+</ol>
+<p class="muted">Rook endgames are the most common endgames in real games, which is why "all rook endgames are drawn" is a famous half-joke: the defender often holds with good technique.</p>
+
+<h2 id="mistakes">The most common beginner mistakes</h2>
+<ul>
+  <li>Hanging pieces (moving a piece to an undefended square it can be taken on, or leaving one behind).</li>
+  <li>Not looking at the opponent's last move.</li>
+  <li>Bringing the queen out early and losing time when it gets chased.</li>
+  <li>Not castling, or castling into an attack.</li>
+  <li>Moving pawns in front of the castled king (h3/g4 storms against yourself).</li>
+  <li>Grabbing material while the opponent mates you. Always check checks first.</li>
+  <li>Trading when behind; avoiding trades when ahead.</li>
+  <li>Stalemating a won position (especially Queen vs King).</li>
+  <li>Resigning too early (beginners blunder back all the time) or playing on without a plan.</li>
+  <li>Playing only bullet/blitz. Fast games train bad habits. Play 10+ minute games (15|10 is ideal) to actually think.</li>
+  <li>Never reviewing games. Your losses are your best teacher.</li>
+</ul>
+
+<h2 id="howtogood">How to get good: what actually works</h2>
+<h3>The weekly recipe (beginner to about 1500)</h3>
+<table class="tbl">
+  <tr><th>Activity</th><th>Share of time</th><th>How</th></tr>
+  <tr><td>Tactics puzzles</td><td>~35%</td><td>Daily, 20-30 min, accuracy over speed; repeat sets.</td></tr>
+  <tr><td>Playing slow games</td><td>~30%</td><td>15|10 or longer. Use the checklist every move.</td></tr>
+  <tr><td>Reviewing your games</td><td>~15%</td><td>Before the engine: find your own mistakes. Then check with the engine. Note the ONE lesson.</td></tr>
+  <tr><td>Endgames</td><td>~10%</td><td>Basic mates, opposition, rook endgames.</td></tr>
+  <tr><td>Openings</td><td>~10%</td><td>Ideas and first ~8 moves of your lines, plus traps.</td></tr>
+</table>
+<h3>How to review a game (10 minutes)</h3>
+<ol>
+  <li>Go through it yourself first. Mark where you felt unsure or where the evaluation swung.</li>
+  <li>Find the first big mistake (yours or theirs). Ask: what did I miss and which checklist step would have caught it?</li>
+  <li>Only then use an engine (Lichess "Request computer analysis" is free) to confirm.</li>
+  <li>Write one sentence: "Lesson: ...". Patterns repeat; you'll see your top 3 mistakes fast.</li>
+</ol>
+<h3>Rating milestones</h3>
+<table class="tbl">
+  <tr><th>Level</th><th>What separates you from the next level</th></tr>
+  <tr><td>0-800</td><td>Rules, basic mates (Q and R), not hanging pieces, taking free pieces.</td></tr>
+  <tr><td>800-1200</td><td>Simple tactics (forks, pins, skewers, back rank), opening principles, castling, the blunder check.</td></tr>
+  <tr><td>1200-1500</td><td>Two-move tactics, calculating forcing lines, basic plans, king + pawn endgames, using all your pieces.</td></tr>
+  <tr><td>1500-1800</td><td>Positional ideas (pawn structure, good/bad pieces), rook endgames, deeper opening understanding, time management.</td></tr>
+</table>
+<h3>Mindset</h3>
+<ul>
+  <li>Expect to lose a lot early. Every strong player did. Rating goes up in steps, not a straight line.</li>
+  <li>Take breaks after two losses in a row ("tilt" is real).</li>
+  <li>Play opponents slightly stronger than you; you learn more from the losses.</li>
+  <li>Use your clock: in a 15-minute game, it's fine to spend a minute on a critical move.</li>
+</ul>
+
+<h2 id="apps">Best apps and free resources</h2>
+<table class="tbl">
+  <tr><th>Resource</th><th>Cost</th><th>Offline?</th><th>Best for</th></tr>
+  <tr><td><b>This page</b></td><td>Free</td><td>Yes, fully</td><td>Playbook, 900+ beginner puzzles (from the free Lichess database), openings trainer, endgame drills, play the computer with a coach.</td></tr>
+  <tr><td><b>Lichess app</b></td><td>Free forever, no ads (open source)</td><td>Play vs computer offline in the current app; over-the-board mode; analysis board</td><td>The best free all-round app. Puzzles, Learn and Practice sections (online), free computer analysis of every game.</td></tr>
+  <tr><td><b>Chess.com app</b></td><td>Free tier; paid for unlimited lessons/puzzles/reviews</td><td>Bots and pass-and-play work offline; lessons and most puzzles need internet</td><td>Biggest player pool, nice lessons and Game Review explanations, fun bots with personalities.</td></tr>
+  <tr><td>lichess.org/learn and /practice</td><td>Free</td><td>No</td><td>Interactive basics, checkmate patterns, endgame practice.</td></tr>
+  <tr><td>Books</td><td>Paid</td><td>Yes</td><td><i>Bobby Fischer Teaches Chess</i> (mates, absolute beginner), <i>Logical Chess: Move by Move</i> (Chernev, explains every move), <i>The Steps Method</i> (structured training), <i>Silman's Complete Endgame Course</i> (endgames by rating).</td></tr>
+  <tr><td>YouTube</td><td>Free</td><td>Download for offline</td><td>Daniel Naroditsky speedruns (thinking out loud), GothamChess beginner guides, Hanging Pawns (openings), ChessNetwork.</td></tr>
+</table>
+<div class="callout"><b>Before the flight:</b> install the Lichess app (and Chess.com if you like), sign in, then turn on airplane mode at home and check "Play the computer" opens. Download any YouTube videos you want. This page needs nothing.</div>
+
+<h2 id="glossary">Quick glossary</h2>
+<ul>
+  <li><b>Tempo</b>: a move's worth of time. Developing with a threat "gains a tempo".</li>
+  <li><b>Fianchetto</b>: bishop developed on g2/b2 (g7/b7) after pushing the knight's pawn.</li>
+  <li><b>Zwischenzug</b>: an "in-between move", usually a check or threat played before the expected recapture.</li>
+  <li><b>Zugzwang</b>: any move makes your position worse (common in king and pawn endings).</li>
+  <li><b>En passant</b>: a pawn that moves two squares can be captured as if it moved one, by an enemy pawn beside it, immediately only.</li>
+  <li><b>Gambit</b>: giving material (usually a pawn) for development or attack.</li>
+  <li><b>Notation</b>: K king, Q queen, R rook, B bishop, N knight, pawn has no letter. x = capture, + = check, # = mate, O-O short castle, O-O-O long castle.</li>
+</ul>
+<p class="muted small">Puzzles: Lichess open puzzle database (CC0). Opening names: lichess-org/chess-openings (CC0). Rules engine: chess.js (BSD-2-Clause, Jeff Hlywa). Computer opponent written for this page.</p>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section class="view" id="v-play">
+ <div class="split">
+  <div><div class="board" id="b-play"></div></div>
+  <div class="panel">
+    <h2 id="play-title">Play the computer</h2>
+    <div class="row">
+      <select id="play-level">
+        <option value="1">Level 1: just learned the rules (~400)</option>
+        <option value="2">Level 2: casual beginner (~700)</option>
+        <option value="3" selected>Level 3: club beginner (~1000)</option>
+        <option value="4">Level 4: improving player (~1300)</option>
+        <option value="5">Level 5: strongest (~1600)</option>
+      </select>
+      <select id="play-color"><option value="w">I play White</option><option value="b">I play Black</option><option value="r">Random colour</option></select>
+    </div>
+    <div class="row">
+      <button class="b p" id="play-new">New game</button>
+      <button class="b" id="play-undo">Take back</button>
+      <button class="b" id="play-hint">Hint</button>
+      <button class="b" id="play-flip">Flip board</button>
+      <button class="b" id="play-review">Review my game</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="play-coach" checked> Coach: warn me when my move loses material</label>
+    <label class="chk"><input type="checkbox" id="play-explain" checked> Explain each move in plain words</label>
+    <div class="review" id="play-reviewbar" hidden>
+      <div class="row">
+        <button class="b" id="rv-start" aria-label="First move">&#9198;</button>
+        <button class="b" id="rv-prev">&#9664; Back</button>
+        <button class="b" id="rv-next">Next &#9654;</button>
+        <button class="b" id="rv-end" aria-label="Last move">&#9197;</button>
+        <button class="b p" id="rv-exit">Back to playing</button>
+      </div>
+      <div class="small muted" id="rv-summary"></div>
+    </div>
+    <div class="status" id="play-status" style="margin-top:10px"></div>
+    <div class="opening" id="play-opening"></div>
+    <div class="coach" id="play-coachbox"></div>
+    <div class="comment" id="play-explainbox"></div>
+    <div class="moves" id="play-moves"></div>
+    <h3>Your record</h3>
+    <div class="small muted" id="play-record"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PUZZLES ================= -->
+<section class="view" id="v-puzzles">
+ <div class="split">
+  <div><div class="board" id="b-pz"></div></div>
+  <div class="panel">
+    <h2>Puzzles</h2>
+    <div class="row">
+      <select id="pz-theme"></select>
+      <select id="pz-rating">
+        <option value="900">Easy (up to 900)</option>
+        <option value="1100" selected>Beginner (up to 1100)</option>
+        <option value="1300">Improving (up to 1300)</option>
+        <option value="1700">Harder (up to 1700)</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="b p" id="pz-next">Next puzzle</button>
+      <button class="b" id="pz-hint">Hint</button>
+      <button class="b" id="pz-sol">Show solution</button>
+      <button class="b" id="pz-retry">Retry</button>
+    </div>
+    <div class="status" id="pz-status"></div>
+    <div class="small muted" id="pz-meta"></div>
+    <div class="comment" id="pz-note"></div>
+    <div class="stats" id="pz-stats"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= OPENINGS ================= -->
+<section class="view" id="v-openings">
+ <div class="split">
+  <div><div class="board" id="b-op"></div></div>
+  <div class="panel">
+    <h2 id="op-title">Openings</h2>
+    <div class="muted small" id="op-intro"></div>
+    <div class="row">
+      <button class="b" id="op-start">&#9198; Start</button>
+      <button class="b" id="op-prev">&#9664; Back</button>
+      <button class="b" id="op-next">Next &#9654;</button>
+      <button class="b p" id="op-quiz">Quiz me</button>
+    </div>
+    <div class="status" id="op-status"></div>
+    <div class="comment" id="op-comment"></div>
+    <div class="moves" id="op-moves"></div>
+    <div class="list" id="op-list"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= FAMOUS GAMES ================= -->
+<section class="view" id="v-games">
+ <div class="split">
+  <div>
+    <div class="board" id="b-gm"></div>
+    <div class="row navrow">
+      <button class="b" id="gm-start" title="Start">&#9198;</button>
+      <button class="b" id="gm-prev" title="Back">&#9664; Back</button>
+      <button class="b" id="gm-next" title="Next">Next &#9654;</button>
+      <button class="b" id="gm-end" title="End">&#9197;</button>
+      <button class="b" id="gm-auto">Auto-play</button>
+    </div>
+    <div class="status" id="gm-status"></div>
+    <div class="comment" id="gm-comment"></div>
+  </div>
+  <div class="panel">
+    <h2 id="gm-title">Famous games</h2>
+    <div class="muted small" id="gm-meta"></div>
+    <div class="lesson small" id="gm-lesson"></div>
+    <div class="row">
+      <button class="b p" id="gm-guess">Guess the move</button>
+      <button class="b" id="gm-flip">Flip board</button>
+      <button class="b" id="gm-back" hidden>Back to the game</button>
+    </div>
+    <div class="moves" id="gm-moves"></div>
+    <div class="muted small">Tip: swipe the board (or use the arrow keys) to step back and forth. Tap any piece and play your own move to ask "what if?": the computer answers and both moves are explained.</div>
+    <div class="list" id="gm-list"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= ENDGAMES ================= -->
+<section class="view" id="v-endgames">
+ <div class="split">
+  <div><div class="board" id="b-eg"></div></div>
+  <div class="panel">
+    <h2 id="eg-title">Endgame drills</h2>
+    <div class="muted small">You play the stronger side against the computer at full strength. Win it.</div>
+    <div class="list" id="eg-list"></div>
+    <div class="comment" id="eg-goal"></div>
+    <div class="row">
+      <button class="b p" id="eg-restart">Restart drill</button>
+      <button class="b" id="eg-undo">Take back</button>
+      <button class="b" id="eg-hint">Hint</button>
+    </div>
+    <div class="status" id="eg-status"></div>
+    <div class="moves" id="eg-moves"></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<script>/*CHESSJS*/</script>
+<script>/*LINESJS*/</script>
+<script>const DATA=/*DATA*/;</script>
+<script>/*APPJS*/</script>
+</body>
+</html>

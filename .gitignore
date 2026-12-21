@@ -1,0 +1,6 @@
+data/*.csv
+data/*.zst
+data/raw/
+shots/
+node_modules/
+__pycache__/
