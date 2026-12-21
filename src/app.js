@@ -765,7 +765,7 @@ function gmSelect(id) {
   gmStatus(""); gmGoto(0); gmList();
 }
 /* Auto-play: one move every 2.5 s, any tap on a control stops it. */
-function gmStopAuto() { if (gm.auto) { clearInterval(gm.auto); gm.auto = null; $("#gm-auto").textContent = "Auto-play"; } }
+function gmStopAuto() { if (gm.auto) { clearInterval(gm.auto); gm.auto = null; $("#gm-auto").textContent = "Auto"; } }
 $("#gm-auto").onclick = () => {
   if (gm.auto) return gmStopAuto();
   if (gm.mode !== "watch") gmWatch();
@@ -824,7 +824,7 @@ function onGmMove(from, to) {
   gm.wiLog.push(`<b class="you">You: ${mv.san}</b> ${explainMove(before, mv)}`);
   $("#gm-back").hidden = false;
   gb.g = gm.g; gb.sel = null; gb.hint = null; gb.last = { from, to }; gb.arrows = []; gb.render();
-  gmStatus(`What if? You left the game after move ${Math.ceil(gm.wiStart / 2) || 0}. Keep playing, or go back to the game.`);
+  gmStatus(gm.wiStart ? `What if? You changed the game after move ${Math.ceil(gm.wiStart / 2)}. Keep playing, or tap Back to the game.` : "What if? You changed the very first move. Keep playing, or tap Back to the game.");
   $("#gm-comment").innerHTML = gm.wiLog.slice(-2).join("<br>");
   if (gm.g.game_over()) return;
   gm.busy = true;

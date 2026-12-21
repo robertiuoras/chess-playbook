@@ -53,7 +53,12 @@ const head = `<link rel="manifest" href="manifest.json"><meta name="theme-color"
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Chess">`;
-const reg = `<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>`;
+const reg = `<div id="installbar" hidden style="position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#22262d;border:1px solid #e2b45a;border-radius:12px;padding:12px 40px 12px 14px;font-size:15px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.6)"><b style="color:#e2b45a">Put it on your phone:</b> tap the Share button <span style="font-size:18px">&#x2B06;&#xFE0E;</span> then <b>Add to Home Screen</b>. After that it works in airplane mode.<button id="installx" aria-label="Close" style="position:absolute;top:6px;right:6px;width:32px;height:32px;background:none;border:0;color:#aaa;font-size:20px">&#x2715;</button></div>
+<script>(function(){
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(){var t=document.getElementById("offline-tag");if(t)t.textContent="\u2713 Saved for offline"});
+var standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches, ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(ios&&!standalone&&!localStorage.getItem("cp_installx")){var b=document.getElementById("installbar");b.hidden=false;document.getElementById("installx").onclick=function(){b.hidden=true;localStorage.setItem("cp_installx","1")}}
+})();</script>`;
 fs.writeFileSync(path.join(docs, "index.html"), html.replace("</head>", head + "\n</head>").replace("</body>", reg + "\n</body>"));
 fs.writeFileSync(path.join(docs, "manifest.json"), JSON.stringify({
   name: "Chess Playbook", short_name: "Chess", start_url: "./", scope: "./", display: "standalone",

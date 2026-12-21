@@ -92,7 +92,7 @@ label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:poin
 @media (max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.toc{position:static!important}}
 .toc{position:sticky;top:70px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 @media (max-width:600px){.tbl{display:block;overflow-x:auto;max-width:100%}}
-@media (max-width:600px){header{gap:6px;padding:8px 10px}header>.muted{display:none}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;padding:6px 10px;flex:none}}
+@media (max-width:600px){header{gap:6px;padding:8px 10px}header>.muted{display:none}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;padding:6px 9px;flex:none;font-size:14px}.navrow{flex-wrap:nowrap;gap:6px}.navrow button.b{min-width:0;flex:1;padding:10px 4px;font-size:15px}}
 .toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 6px;border-radius:6px;font-size:14px}
 .toc a:hover{color:var(--text);background:var(--panel2)}
 .doc h2{font-size:22px;margin:30px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
@@ -122,13 +122,13 @@ a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
   <div class="brand">&#9822; Chess <span>Playbook</span></div>
   <nav id="nav">
     <button data-v="learn" class="on">Learn</button>
-    <button data-v="games">Famous games</button>
-    <button data-v="play">Play the computer</button>
+    <button data-v="games">Games</button>
+    <button data-v="play">Play</button>
     <button data-v="puzzles">Puzzles</button>
     <button data-v="openings">Openings</button>
     <button data-v="endgames">Endgames</button>
   </nav>
-  <div class="muted small" style="margin-left:auto">Works fully offline</div>
+  <div class="muted small" id="offline-tag" style="margin-left:auto">Works fully offline</div>
 </header>
 <main>
 
@@ -425,7 +425,7 @@ a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
       <button class="b" id="gm-prev" title="Back">&#9664; Back</button>
       <button class="b" id="gm-next" title="Next">Next &#9654;</button>
       <button class="b" id="gm-end" title="End">&#9197;</button>
-      <button class="b" id="gm-auto">Auto-play</button>
+      <button class="b" id="gm-auto">Auto</button>
     </div>
     <div class="status" id="gm-status"></div>
     <div class="comment" id="gm-comment"></div>
@@ -3409,7 +3409,7 @@ function gmSelect(id) {
   gmStatus(""); gmGoto(0); gmList();
 }
 /* Auto-play: one move every 2.5 s, any tap on a control stops it. */
-function gmStopAuto() { if (gm.auto) { clearInterval(gm.auto); gm.auto = null; $("#gm-auto").textContent = "Auto-play"; } }
+function gmStopAuto() { if (gm.auto) { clearInterval(gm.auto); gm.auto = null; $("#gm-auto").textContent = "Auto"; } }
 $("#gm-auto").onclick = () => {
   if (gm.auto) return gmStopAuto();
   if (gm.mode !== "watch") gmWatch();
@@ -3468,7 +3468,7 @@ function onGmMove(from, to) {
   gm.wiLog.push(`<b class="you">You: ${mv.san}</b> ${explainMove(before, mv)}`);
   $("#gm-back").hidden = false;
   gb.g = gm.g; gb.sel = null; gb.hint = null; gb.last = { from, to }; gb.arrows = []; gb.render();
-  gmStatus(`What if? You left the game after move ${Math.ceil(gm.wiStart / 2) || 0}. Keep playing, or go back to the game.`);
+  gmStatus(gm.wiStart ? `What if? You changed the game after move ${Math.ceil(gm.wiStart / 2)}. Keep playing, or tap Back to the game.` : "What if? You changed the very first move. Keep playing, or tap Back to the game.");
   $("#gm-comment").innerHTML = gm.wiLog.slice(-2).join("<br>");
   if (gm.g.game_over()) return;
   gm.busy = true;
@@ -3585,6 +3585,11 @@ function renderProgress() {
 
 show(store.get("view", "learn"));
 </script>
-<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
+<div id="installbar" hidden style="position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#22262d;border:1px solid #e2b45a;border-radius:12px;padding:12px 40px 12px 14px;font-size:15px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.6)"><b style="color:#e2b45a">Put it on your phone:</b> tap the Share button <span style="font-size:18px">&#x2B06;&#xFE0E;</span> then <b>Add to Home Screen</b>. After that it works in airplane mode.<button id="installx" aria-label="Close" style="position:absolute;top:6px;right:6px;width:32px;height:32px;background:none;border:0;color:#aaa;font-size:20px">&#x2715;</button></div>
+<script>(function(){
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(){var t=document.getElementById("offline-tag");if(t)t.textContent="✓ Saved for offline"});
+var standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches, ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(ios&&!standalone&&!localStorage.getItem("cp_installx")){var b=document.getElementById("installbar");b.hidden=false;document.getElementById("installx").onclick=function(){b.hidden=true;localStorage.setItem("cp_installx","1")}}
+})();</script>
 </body>
 </html>
