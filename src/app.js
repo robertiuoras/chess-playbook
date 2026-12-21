@@ -653,7 +653,7 @@ $("#pz-sol").onclick = async () => {
   }
   pz.busy = false; pzSolved();
 };
-function pzTheme(t) { show("puzzles"); $("#pz-theme").value = t; pzNext(); }
+function pzTheme(t) { show("puzzles"); $("#pz-theme").value = t; segSync(); pzNext(); }
 views.puzzles = () => { pzStats(); if (!pz.p) pzNext(); };
 
 /* ======================= OPENINGS ======================= */
@@ -912,7 +912,8 @@ function renderProgress() {
   $("#progress").innerHTML = `<div class="stat"><b>${n}</b><span>puzzles solved</span></div><div class="stat"><b>${lines}/${LINES.length}</b><span>opening lines learned</span></div><div class="stat"><b>${drills}/${DRILLS.length}</b><span>endgame drills</span></div><div class="stat"><b>${wins}</b><span>wins vs computer</span></div>`;
 }
 (function learn() {
-  $("#toc").innerHTML = [...document.querySelectorAll("#doc h2")].map(h => `<a href="#${h.id}">${h.textContent}</a>`).join("");
+  { const hs=[...document.querySelectorAll("#doc h2")]; const links=hs.map(h => `<a href="#${h.id}">${h.textContent}</a>`).join("");
+  $("#toc").innerHTML = `<details${matchMedia("(max-width:900px)").matches?"":" open"}><summary>Contents (${hs.length} sections)</summary>${links}</details>`; }
   const tac = [
     ["fork", "Fork", "One piece attacks two (or more) targets. Knights fork best, but any piece can. Royal fork = king + queen."],
     ["pin", "Pin", "A piece is stuck because moving it exposes something more valuable behind. Absolute pin (king behind) means it legally can't move."],
@@ -938,5 +939,33 @@ function renderProgress() {
   });
   renderProgress();
 })();
+
+/* Every dropdown shows its options as tap chips (T5: no hidden native menus). The <select> stays as the value store. */
+function segSync() {
+  document.querySelectorAll(".seg").forEach(w => {
+    const sel = w._sel;
+    w.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === sel.value));
+    const o = sel.options[sel.selectedIndex], note = w.nextElementSibling;
+    if (note && note.classList.contains("seg-note")) note.textContent = o && o.dataset.detail || "";
+  });
+}
+document.querySelectorAll("select").forEach(sel => {
+  const w = document.createElement("div"); w.className = "seg"; w._sel = sel;
+  w.setAttribute("role", "radiogroup");
+  let details = false;
+  [...sel.options].forEach(o => {
+    const i = o.text.indexOf(":"), p = o.text.match(/^(.+?) \((.+)\)$/);
+    const m = i > 0 ? [0, o.text.slice(0, i), o.text.slice(i + 1).trim()] : p;
+    const label = m ? m[1] : o.text;
+    if (m) { o.dataset.detail = m[2].charAt(0).toUpperCase() + m[2].slice(1); details = true; }
+    const b = document.createElement("button"); b.type = "button"; b.dataset.v = o.value; b.textContent = label;
+    b.setAttribute("role", "radio");
+    b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event("change")); segSync(); };
+    w.appendChild(b);
+  });
+  sel.hidden = true; sel.after(w);
+  if (details) { const n = document.createElement("div"); n.className = "seg-note small muted"; w.after(n); }
+});
+segSync();
 
 show(store.get("view", "learn"));

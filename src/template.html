@@ -2,41 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chess Playbook (offline)</title>
 <style>
 :root{
-  --bg:#14161a;--panel:#1c1f25;--panel2:#23272e;--line:#2f343c;--text:#e8e6e1;--muted:#9aa0a8;
+  --bg:#14161a;--panel:#1c1f25;--panel2:#23272e;--line:#2f343c;--text:#ecebe7;--muted:#b9bec6;
   --accent:#e2b45a;--good:#6cc08b;--bad:#e06c6c;--light:#e8dcc4;--dark:#a07c58;
   --sel:rgba(226,180,90,.55);--last:rgba(226,180,90,.32);--hint:rgba(108,192,139,.55);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:10px 18px;background:rgba(20,22,26,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px);flex-wrap:wrap}
-.brand{font-weight:700;letter-spacing:.2px;font-size:17px}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:max(10px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left));background:#14161a;border-bottom:1px solid var(--line);backdrop-filter:blur(6px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;white-space:nowrap;flex:none}
+.brand img{width:30px;height:30px;border-radius:8px;display:block}
+.saved{margin-left:auto;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.saved.ok{color:var(--good)}
 .brand span{color:var(--accent)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:none;border:0;color:var(--muted);font:inherit;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer}
 nav button.on{color:var(--text);background:var(--panel2)}
 nav button:hover{color:var(--text)}
-main{max-width:1180px;margin:0 auto;padding:18px}
+main{max-width:1180px;margin:0 auto;padding:18px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 .view{display:none}.view.on{display:block}
 .split{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .panel h2{margin:0 0 6px;font-size:18px}
-.panel h3{margin:14px 0 6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.panel h3{margin:16px 0 6px;font-size:16px;color:var(--text)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 button.b{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
 button.b:hover{border-color:var(--accent)}
 button.p{background:var(--accent);color:#1a1408;border-color:var(--accent)}
 button.b:disabled{opacity:.45;cursor:default}
 select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
-label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.seg button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#1a1408}
+.seg-note{width:100%;margin-top:-2px}
+label.chk{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--text);cursor:pointer}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid #6b717b;border-radius:8px;background:transparent;display:inline-grid;place-content:center;cursor:pointer;transition:background-color .15s,border-color .15s}
+input[type=checkbox]::after{content:"";width:14px;height:8px;border:solid #1a1408;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg);opacity:0}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{opacity:1}
+input[type=checkbox]:focus-visible{border-color:var(--text)}
 .status{min-height:24px;font-weight:600}
 .status.good{color:var(--good)}.status.bad{color:var(--bad)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
+.small{font-size:14px}
 .coach{margin-top:10px;padding:10px 12px;border-radius:10px;background:#2a2320;border:1px solid #5a3c33;display:none}
 .coach.on{display:block}
 .opening{color:var(--accent);font-weight:600;min-height:22px}
@@ -52,7 +64,7 @@ label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:poin
 .arrows{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .navrow{justify-content:center}
 .navrow button.b{min-width:58px;font-size:17px}
-.lesson{background:#262219;border-left:3px solid var(--accent);border-radius:6px;padding:8px 10px;margin:8px 0}
+.lesson{background:rgba(226,180,90,.1);border-radius:10px;padding:10px 12px;margin:10px 0}
 .comment b{color:var(--accent)}
 .comment .you{color:#9fd0ff}
 /* board */
@@ -80,20 +92,21 @@ label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:poin
 .list button{text-align:left;background:var(--panel2);border:1px solid transparent;color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer}
 .list button:hover{border-color:var(--line)}
 .list button.on{border-color:var(--accent)}
-.list .grp{margin:10px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.list .grp{margin:12px 0 4px;font-size:15px;font-weight:700;color:var(--text)}
 .tick{color:var(--good);font-weight:700}
 .comment{min-height:64px;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:10px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
 .stat{background:var(--panel2);border-radius:10px;padding:8px 10px}
 .stat b{display:block;font-size:20px}
-.stat span{font-size:12px;color:var(--muted)}
+.stat span{font-size:14px;color:var(--muted)}
 /* playbook */
 .book{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start}
 @media (max-width:900px){.book{grid-template-columns:minmax(0,1fr)}.toc{position:static!important}}
 .toc{position:sticky;top:70px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 @media (max-width:600px){.tbl{display:block;overflow-x:auto;max-width:100%}}
-@media (max-width:600px){header{gap:6px;padding:8px 10px}header>.muted{display:none}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap;padding:6px 9px;flex:none;font-size:14px}.navrow{flex-wrap:nowrap;gap:6px}.navrow button.b{min-width:0;flex:1;padding:10px 4px;font-size:15px}}
+@media (max-width:600px){header{gap:6px;padding:8px 10px}header{row-gap:8px}nav{order:3;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}nav{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.toc a{font-size:16px;color:var(--text);padding:9px 6px;border-top:1px solid var(--line)}nav button{white-space:nowrap;padding:8px 11px;flex:none;font-size:15px}html,body{font-size:17px}.small{font-size:15px}.stats{grid-template-columns:repeat(2,1fr)}.navrow{flex-wrap:nowrap;gap:6px}.navrow button.b{min-width:0;flex:1;padding:10px 4px;font-size:15px}}
 .toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 6px;border-radius:6px;font-size:14px}
+.toc summary{cursor:pointer;font-weight:600;padding:8px 6px;min-height:28px;list-style-position:inside}
 .toc a:hover{color:var(--text);background:var(--panel2)}
 .doc h2{font-size:22px;margin:30px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
 .doc h2:first-child{border-top:0;margin-top:0}
@@ -101,21 +114,26 @@ label.chk{display:flex;gap:6px;align-items:center;color:var(--muted);cursor:poin
 .doc p,.doc li{max-width:72ch}
 .doc li{margin:4px 0}
 .doc code{background:var(--panel2);padding:1px 5px;border-radius:4px}
-.callout{background:var(--panel);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:12px 0;max-width:76ch}
+.callout{background:rgba(226,180,90,.1);border-radius:12px;padding:14px 16px;margin:14px 0;max-width:76ch}
 .tbl{border-collapse:collapse;margin:8px 0;max-width:76ch;width:100%}
 .tbl td,.tbl th{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 .tbl th{background:var(--panel2)}
 .mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .mate{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
 .mate b{display:block;margin:6px 0 2px}
-.plan li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
-.plan input{margin-top:5px}
+.plan{list-style:none;padding:0;margin:8px 0;max-width:76ch}
+.plan li{border-bottom:1px solid var(--line)}
+.plan li:last-child{border-bottom:0}
+.plan li label{display:flex;gap:14px;align-items:flex-start;padding:12px 2px;min-height:44px;cursor:pointer}
+.plan input{margin-top:1px}
+.plan input:checked+span{color:var(--muted)}
+.yt{display:inline-flex;align-items:center;gap:6px}
 a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">&#9822; Chess <span>Playbook</span></div>
+  <div class="brand"><img src="/*ICON*/" alt="">Chess <span>Playbook</span></div>
   <nav id="nav">
     <button data-v="learn" class="on">Learn</button>
     <button data-v="games">Games</button>
@@ -124,7 +142,7 @@ a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
     <button data-v="openings">Openings</button>
     <button data-v="endgames">Endgames</button>
   </nav>
-  <div class="muted small" id="offline-tag" style="margin-left:auto">Works fully offline</div>
+  <div class="saved ok" id="offline-tag">&#10003; Works offline</div>
 </header>
 <main>
 
@@ -136,8 +154,10 @@ a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
 
 <h2 id="start">Start here: the plane plan</h2>
 <div class="stats" id="progress"></div>
-<div class="callout"><b>The one idea that matters most:</b> below about 1500 rating, games are decided by <b>blunders</b> (leaving pieces hanging, missing a simple tactic), not by openings or deep strategy. So the fastest way to improve is: (1) stop giving pieces away, (2) take the pieces your opponent gives away, (3) know the basic mates. This app is built around that.</div>
+<p class="small"><b>How offline works:</b> open this page once with internet and the whole app is stored on your phone. After that it works in airplane mode. Your ticks and progress are saved on this phone too.</p>
+<div class="callout"><b>What matters most:</b> under about 1500 rating, games are lost to <b>blunders</b>: a piece left hanging, a simple tactic missed. Openings and deep strategy come later. So: (1) stop giving pieces away, (2) take the ones they give you, (3) learn the basic mates. Everything here is built for that.</div>
 <h3>A 3-hour flight session</h3>
+<p class="small">Your ticks save on this phone by themselves.</p>
 <ol class="plan" id="flightplan">
   <li><label><input type="checkbox" data-k="f1"> <span><b>15 min:</b> read "The thinking checklist" and "Opening principles" below.</span></label></li>
   <li><label><input type="checkbox" data-k="f2"> <span><b>30 min:</b> Puzzles, theme <i>Mate in 1</i>, then <i>Hanging piece</i>. Speed doesn't matter; being right does.</span></label></li>
@@ -296,7 +316,7 @@ a.lnk{color:var(--accent);cursor:pointer;text-decoration:underline}
   <tr><td><b>Chess.com app</b></td><td>Free tier; paid for unlimited lessons/puzzles/reviews</td><td>Bots and pass-and-play work offline; lessons and most puzzles need internet</td><td>Biggest player pool, nice lessons and Game Review explanations, fun bots with personalities.</td></tr>
   <tr><td>lichess.org/learn and /practice</td><td>Free</td><td>No</td><td>Interactive basics, checkmate patterns, endgame practice.</td></tr>
   <tr><td>Books</td><td>Paid</td><td>Yes</td><td><i>Bobby Fischer Teaches Chess</i> (mates, absolute beginner), <i>Logical Chess: Move by Move</i> (Chernev, explains every move), <i>The Steps Method</i> (structured training), <i>Silman's Complete Endgame Course</i> (endgames by rating).</td></tr>
-  <tr><td>YouTube</td><td>Free</td><td>Download for offline</td><td>Daniel Naroditsky speedruns (thinking out loud), GothamChess beginner guides, Hanging Pawns (openings), ChessNetwork.</td></tr>
+  <tr><td><span class="yt"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="4" fill="#FF0000"/><path d="M8 4l5 3-5 3z" fill="#fff"/></svg>YouTube</span></td><td>Free</td><td>Download for offline</td><td>Daniel Naroditsky speedruns (thinking out loud), GothamChess beginner guides, Hanging Pawns (openings), ChessNetwork.</td></tr>
 </table>
 <div class="callout"><b>Before the flight:</b> install the Lichess app (and Chess.com if you like), sign in, then turn on airplane mode at home and check "Play the computer" opens. Download any YouTube videos you want. This page needs nothing.</div>
 

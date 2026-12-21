@@ -42,6 +42,7 @@ put("/*CHESSJS*/", esc(chessSrc));
 put("/*LINESJS*/", esc(linesSrc + "\n" + gamesSrc));
 put("/*DATA*/", esc(data));
 put("/*APPJS*/", esc(appSrc));
+put("/*ICON*/", "data:image/png;base64," + fs.readFileSync(path.join(root, "docs", "icon-180.png")).toString("base64"));
 const out = path.join(root, "chess-playbook.html");
 fs.writeFileSync(out, html);
 console.log(`OK: ${win.LINES.length} lines, ${win.DRILLS.length} drills, ${win.MATES.length} mates, ${win.GAMES.length} games, ${D.puzzles.length} puzzles, ${D.openings.length} openings -> ${out} (${(html.length / 1024).toFixed(0)} KB)`);
@@ -53,11 +54,12 @@ const head = `<link rel="manifest" href="manifest.json"><meta name="theme-color"
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Chess">`;
-const reg = `<div id="installbar" hidden style="position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#22262d;border:1px solid #e2b45a;border-radius:12px;padding:12px 40px 12px 14px;font-size:15px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.6)"><b style="color:#e2b45a">Put it on your phone:</b> tap the Share button <span style="font-size:18px">&#x2B06;&#xFE0E;</span> then <b>Add to Home Screen</b>. After that it works in airplane mode.<button id="installx" aria-label="Close" style="position:absolute;top:6px;right:6px;width:32px;height:32px;background:none;border:0;color:#aaa;font-size:20px">&#x2715;</button></div>
+const reg = `<div id="installbar" hidden style="position:fixed;left:10px;right:10px;bottom:10px;z-index:20;background:#22262d;border:1px solid #2f343c;border-radius:14px;padding:14px 44px calc(14px + env(safe-area-inset-bottom)) 16px;font-size:16px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.6)"><b>Use it with no internet:</b> tap Share <span style="font-size:18px">&#x2B06;&#xFE0E;</span>, then <b>Add to Home Screen</b>.<button id="installx" aria-label="Close" style="position:absolute;top:6px;right:6px;width:32px;height:32px;background:none;border:0;color:#aaa;font-size:20px">&#x2715;</button></div>
 <script>(function(){
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(){var t=document.getElementById("offline-tag");if(t)t.textContent="\u2713 Saved for offline"});
+var t=document.getElementById("offline-tag");
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){if(t){t.textContent="Saving for offline\u2026";t.className="saved"}navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}).then(function(){if(t){t.textContent="\u2713 Saved for offline";t.className="saved ok"}}).catch(function(){if(t){t.textContent="Not saved yet: open on Wi-Fi";t.className="saved"}})}
 var standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches, ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-if(ios&&!standalone&&!localStorage.getItem("cp_installx")){var b=document.getElementById("installbar");b.hidden=false;document.getElementById("installx").onclick=function(){b.hidden=true;localStorage.setItem("cp_installx","1")}}
+if(ios&&!standalone&&!localStorage.getItem("cp_installx")){var b=document.getElementById("installbar");b.hidden=false;document.body.style.paddingBottom="120px";document.getElementById("installx").onclick=function(){b.hidden=true;document.body.style.paddingBottom="";localStorage.setItem("cp_installx","1")}}
 })();</script>`;
 fs.writeFileSync(path.join(docs, "index.html"), html.replace("</head>", head + "\n</head>").replace("</body>", reg + "\n</body>"));
 fs.writeFileSync(path.join(docs, "manifest.json"), JSON.stringify({
